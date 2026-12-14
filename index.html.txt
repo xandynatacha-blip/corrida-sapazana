@@ -9,11 +9,9 @@
     body, html { width: 100%; height: 100%; overflow: hidden; background: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     #game-canvas { display: block; width: 100%; height: 100%; }
 
-    /* UI Overlays */
     .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 10; }
     .hidden { display: none !important; }
 
-    /* Menu Principal */
     #menu-ui { justify-content: flex-end; padding-bottom: 45px; }
     .menu-buttons { display: flex; gap: 16px; pointer-events: auto; align-items: center; flex-wrap: wrap; justify-content: center; }
     .btn {
@@ -26,7 +24,6 @@
     .btn-play { background: #22c55e; color: #fff; font-size: 24px; padding: 18px 42px; }
     .btn-top { background: #f59e0b; color: #111; }
 
-    /* HUD Durante o Jogo */
     #hud { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; }
     .hud-box {
       background: rgba(0, 0, 0, 0.72); color: #fff; padding: 10px 18px;
@@ -48,7 +45,6 @@
       box-shadow: 0 5px 0 #111; pointer-events: none;
     }
 
-    /* Modais (Skin e Top Global) */
     .modal-backdrop {
       position: absolute; inset: 0; background: rgba(0,0,0,0.75);
       display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 20; padding: 16px;
@@ -72,7 +68,6 @@
     .btn-moto-off { background: #ef4444; color: #fff; }
     .btn-close { background: #fff; color: #111; }
 
-    /* Grid de Skins */
     .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
     .skin-item {
       background: #fff; border: 4px solid #111; border-radius: 14px; padding: 10px;
@@ -82,7 +77,6 @@
     .skin-item canvas { width: 72px; height: 72px; border-radius: 10px; border: 2px solid #111; background: #e0f2fe; display: block; margin: 0 auto 8px; }
     .skin-name { font-weight: 900; font-size: 14px; color: #111; }
 
-    /* Lista Top Global */
     .rank-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
     .rank-row {
       background: #fff; border: 3px solid #111; border-radius: 12px; padding: 12px 16px;
@@ -90,7 +84,6 @@
     }
     .empty-msg { text-align: center; font-weight: 800; color: #555; padding: 24px; font-size: 16px; }
 
-    /* Game Over */
     #gameover-ui { background: rgba(0,0,0,0.72); pointer-events: auto; }
     .go-box {
       background: #fff; border: 5px solid #111; border-radius: 22px; padding: 28px;
@@ -104,7 +97,6 @@
 
   <canvas id="game-canvas"></canvas>
 
-  <!-- HUD em Partida -->
   <div id="hud" class="hidden">
     <div>
       <div class="hud-box">
@@ -119,7 +111,6 @@
 
   <div id="burla-toast" class="hidden">🔥 BURLA SECRETA ATIVA! 🔥</div>
 
-  <!-- Menu Inicial -->
   <div id="menu-ui" class="overlay">
     <div class="menu-buttons">
       <button id="btn-open-skin" class="btn btn-skin">Skin</button>
@@ -128,7 +119,6 @@
     </div>
   </div>
 
-  <!-- Modal Skins -->
   <div id="modal-skin" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -144,7 +134,6 @@
     </div>
   </div>
 
-  <!-- Modal Top Global -->
   <div id="modal-top" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -157,7 +146,6 @@
     </div>
   </div>
 
-  <!-- Tela Game Over -->
   <div id="gameover-ui" class="overlay hidden">
     <div class="go-box">
       <h1>OREIA TE PEGOU!</h1>
@@ -168,9 +156,6 @@
 
   <script src="https://cloudflare.com"></script>
   <script>
-    // ==========================================
-    // CONFIGURAÇÃO DE SKINS (8 SKINS PIXEL 3D)
-    // ==========================================
     const SKINS = [
       { id: 0, name: "Enaldinho", skin: "#e0ac69", shirt: "#dc2626", logo: "#111111", pants: "#18181b", shoes: "#dc2626", hat: "#111111", bandana: "#dc2626", type: "human" },
       { id: 1, name: "Caneta Azul", skin: "#9c6b43", shirt: "#1d4ed8", logo: "#facc15", pants: "#1e293b", shoes: "#111111", hair: "#111111", type: "human" },
@@ -185,9 +170,6 @@
     let selectedSkinIndex = 0;
     let motoEnabled = true;
 
-    // ==========================================
-    // CENA THREE.JS E ILUMINAÇÃO CARTOON
-    // ==========================================
     const canvas = document.getElementById('game-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -208,7 +190,22 @@
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    // ==========================================
-    // CONSTRUTORES DE MODELOS 3D
-    // ==========================================
     function makeBox(w, h, d, color, outline = true) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshToonMaterial({ color });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (outline) {
+        const edges = new THREE.EdgesGeometry(geo);
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111 }));
+        mesh.add(line);
+      }
+      return mesh;
+    }
+
+    function addFaceDetails(headMesh, isNinja) {
+      const s = headMesh.geometry.parameters.width;
+      const z = s / 2 + 0.02;
+      const eyeL = makeBox(0.12, 0.12, 0.04, 0x111111, false);
+      eyeL.position.set(-s * 0.2, s * 0.06, isNinja ? z + 0.02 : z);
